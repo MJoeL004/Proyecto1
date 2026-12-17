@@ -1,138 +1,299 @@
-﻿import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, ScrollView } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { supabase } from '../../../lib/supabase';
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { router, useLocalSearchParams } from "expo-router";
+import { apiFetch } from "../../services/api";
+import { actualizarEstadoFactura, eliminarFactura } from "../../services/facturas";
 
-export default function EditarFactura() {
+export default function DetalleFacturaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const [factura, setFactura] = useState<any>(null);
+  const [cargando, setCargando] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [procesando, setProcesando] = useState(false);
 
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [registro, setRegistro] = useState<Record<string, any>>({});
-
-  useEffect(() => {
-    if (id) cargarFactura();
-  }, [id]);
-
-  const cargarFactura = async () => {
+  const cargarDetalle = async () => {
     try {
-      const { data, error } = await supabase
-        .from('facturas')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (error) throw error;
-      if (data) setRegistro(data);
+      setErrorMsg("");
+      setCargando(true);
+      const res = await apiFetch(`/facturas/${id}/`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "No se encontró la factura.");
+      setFactura(data);
     } catch (error: any) {
-      console.error('Error cargando:', error);
-      Alert.alert('Error al cargar', error.message);
+      setErrorMsg(error?.message || "No se pudo cargar la factura.");
     } finally {
-      setLoading(false);
+      setCargando(false);
     }
   };
 
-  const handleGuardar = async () => {
-    setSaving(true);
+  useEffect(() => {
+    if (id) cargarDetalle();
+  }, [id]);
+
+  const cambiarEstado = async (nuevoEstado: "PENDIENTE" | "PAGADA" | "ANULADA") => {
     try {
-      // Quitamos campos que no se deben editar como id o created_at
-      const { id: _id, created_at, ...camposEditables } = registro;
+      setErrorMsg("");
+      setProcesando(true);
+      const actualizada = await actualizarEstadoFactura(Number(id), nuevoEstado);
+      setFactura(actualizada);
+    } catch (error: any) {
+      setErrorMsg(error?.message || "No se pudo actualizar el estado.");
+    } finally {
+      setProcesando(false);
+    }
+  };
 
-      const { data, error } = await supabase
-        .from('facturas')
-        .update(camposEditables)
-        .eq('id', id)
-        .select();
-
-      if (error) throw error;
-
-      if (!data || data.length === 0) {
-        Alert.alert(
-          'Bloqueado por Supabase (RLS)',
-          'No se actualizó ninguna fila. Revisa las políticas RLS de UPDATE en tu tabla "facturas" en Supabase.'
-        );
+  const adjuntarTransferencia = async () => {
+    try {
+      setErrorMsg("");
+      const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permiso.granted) {
+        setErrorMsg("Error: permite el acceso a la galería para subir el comprobante.");
         return;
       }
 
-      Alert.alert('Éxito', 'Cambios guardados correctamente');
-      router.back();
+      const resultado = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+
+      if (!resultado.canceled && resultado.assets.length > 0) {
+        setProcesando(true);
+        const actualizada = await actualizarEstadoFactura(
+          Number(id),
+          factura?.estado || "PAGADA",
+          resultado.assets[0].uri
+        );
+        setFactura(actualizada);
+      }
     } catch (error: any) {
-      console.error('Error guardando:', error);
-      Alert.alert('Error al guardar', error.message || JSON.stringify(error));
+      setErrorMsg(error?.message || "No se pudo adjuntar la transferencia.");
     } finally {
-      setSaving(false);
+      setProcesando(false);
     }
   };
 
-  if (loading) {
+  const handleEliminar = async () => {
+    try {
+      setErrorMsg("");
+      setProcesando(true);
+      await eliminarFactura(Number(id));
+      router.back();
+    } catch (error: any) {
+      setErrorMsg(error?.message || "No se pudo eliminar la factura.");
+      setProcesando(false);
+    }
+  };
+
+  if (cargando) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#007AFF" />
+      <View style={styles.centrado}>
+        <ActivityIndicator size="large" color="#1d4ed8" />
       </View>
     );
   }
 
-  // Genera inputs automáticamente para las columnas reales de tu tabla
-  const columnas = Object.keys(registro).filter(
-    (key) => key !== 'id' && key !== 'created_at' && key !== 'user_id'
-  );
-
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>Editar Factura #{id}</Text>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.titulo}>
+        {factura ? `Factura ${factura.numero}` : "Detalle de Factura"}
+      </Text>
 
-      {columnas.map((col) => (
-        <View key={col}>
-          <Text style={styles.label}>{col.toUpperCase()}</Text>
-          <TextInput
-            style={styles.input}
-            value={registro[col] !== null && registro[col] !== undefined ? String(registro[col]) : ''}
-            onChangeText={(text) =>
-              setRegistro((prev) => ({
-                ...prev,
-                [col]: typeof prev[col] === 'number' ? (text === '' ? 0 : Number(text)) : text,
-              }))
-            }
-            keyboardType={typeof registro[col] === 'number' ? 'numeric' : 'default'}
-          />
+      {errorMsg ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorTexto}>{errorMsg}</Text>
         </View>
-      ))}
+      ) : null}
 
-      <TouchableOpacity
-        style={[styles.button, saving && styles.buttonDisabled]}
-        onPress={handleGuardar}
-        disabled={saving}
-      >
-        <Text style={styles.buttonText}>
-          {saving ? 'Guardando...' : 'Guardar Cambios'}
-        </Text>
-      </TouchableOpacity>
+      {factura ? (
+        <>
+          <View style={styles.card}>
+            <Text style={styles.estado}>Estado: {factura.estado}</Text>
+            <Text style={styles.dato}>Cliente: {factura.cliente_nombre}</Text>
+            <Text style={styles.dato}>Cédula/RUC: {factura.cliente_identificacion || "-"}</Text>
+            <Text style={styles.dato}>Subtotal: ${factura.subtotal}</Text>
+            <Text style={styles.dato}>IVA: ${factura.impuesto}</Text>
+            <Text style={styles.total}>Total: ${factura.total}</Text>
+
+            {factura.comprobante_url ? (
+              <Image
+                source={{ uri: factura.comprobante_url }}
+                style={styles.imagen}
+                resizeMode="cover"
+              />
+            ) : (
+              <Text style={styles.sinImg}>Sin imagen de transferencia adjunta</Text>
+            )}
+          </View>
+
+          <View style={styles.acciones}>
+            <Pressable
+              style={styles.botonAzul}
+              onPress={() => cambiarEstado("PAGADA")}
+              disabled={procesando}
+            >
+              <Text style={styles.textoBlanco}>Marcar PAGADA</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.botonNaranja}
+              onPress={() => cambiarEstado("ANULADA")}
+              disabled={procesando}
+            >
+              <Text style={styles.textoBlanco}>Marcar ANULADA</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.botonSecundario}
+              onPress={adjuntarTransferencia}
+              disabled={procesando}
+            >
+              <Text style={styles.textoAzul}>Subir comprobante / transferencia</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.botonRojo}
+              onPress={handleEliminar}
+              disabled={procesando}
+            >
+              <Text style={styles.textoBlanco}>Eliminar factura</Text>
+            </Pressable>
+
+            <Pressable style={styles.botonGris} onPress={() => router.back()}>
+              <Text style={styles.textoGris}>Volver</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <Pressable style={styles.botonGris} onPress={() => router.back()}>
+          <Text style={styles.textoGris}>Volver</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#fff' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 20 },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 6, color: '#444' },
-  input: {
+  container: {
+    flexGrow: 1,
+    padding: 16,
+    gap: 12,
+    backgroundColor: "#f1f5f9",
+  },
+  centrado: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  titulo: {
+    fontSize: 22,
+    fontWeight: "800",
+    marginTop: 8,
+    color: "#0f172a",
+  },
+  errorBox: {
+    backgroundColor: "#fef2f2",
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-    fontSize: 16,
+    borderColor: "#ef4444",
+    borderRadius: 10,
+    padding: 10,
   },
-  button: {
-    backgroundColor: '#007AFF',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 40,
+  errorTexto: {
+    color: "#b91c1c",
+    fontWeight: "700",
+    fontSize: 13,
   },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  card: {
+    padding: 16,
+    borderRadius: 14,
+    backgroundColor: "#ffffff",
+    gap: 6,
+    elevation: 2,
+  },
+  estado: {
+    fontWeight: "800",
+    color: "#1d4ed8",
+    fontSize: 15,
+  },
+  dato: {
+    color: "#1e293b",
+    fontSize: 14,
+  },
+  total: {
+    fontWeight: "800",
+    fontSize: 17,
+    color: "#0f172a",
+    marginTop: 4,
+  },
+  imagen: {
+    width: "100%",
+    height: 180,
+    borderRadius: 10,
+    marginTop: 8,
+  },
+  sinImg: {
+    color: "#64748b",
+    fontStyle: "italic",
+    marginTop: 6,
+  },
+  acciones: {
+    gap: 10,
+  },
+  botonAzul: {
+    backgroundColor: "#1d4ed8",
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  botonNaranja: {
+    backgroundColor: "#d97706",
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  botonSecundario: {
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#1d4ed8",
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  botonRojo: {
+    backgroundColor: "#dc2626",
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  botonGris: {
+    backgroundColor: "#e2e8f0",
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  textoBlanco: {
+    color: "#ffffff",
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  textoAzul: {
+    color: "#1d4ed8",
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  textoGris: {
+    color: "#334155",
+    fontWeight: "700",
+    fontSize: 14,
+  },
 });

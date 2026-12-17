@@ -1,56 +1,54 @@
-# Welcome to your Expo app 👋
+# Bienvenido a tu aplicación Expo 👋
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Este es un proyecto de [Expo](https://expo.dev) creado con [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-## Get started
+## Primeros pasos
 
-1. Install dependencies
+1. Instala las dependencias
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Inicia la aplicación
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+En la salida de la consola, encontrarás opciones para abrir la aplicación en:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- una [compilación de desarrollo (development build)](https://docs.expo.dev/develop/development-builds/introduction/)
+- un [emulador de Android](https://docs.expo.dev/workflow/android-studio-emulator/)
+- un [simulador de iOS](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), un entorno aislado (sandbox) limitado para probar el desarrollo de aplicaciones con Expo
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Puedes comenzar a desarrollar editando los archivos dentro del directorio **src/app**. Este proyecto utiliza [enrutamiento basado en archivos](https://docs.expo.dev/router/introduction).
 
-## Get a fresh project
+## Obtener un proyecto limpio
 
-When you're ready, run:
+Cuando estés listo, ejecuta:
 
 ```bash
 npm run reset-project
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Este comando moverá el código inicial al directorio **example** y creará un directorio **src/app** vacío donde podrás empezar a desarrollar. ### Otros pasos de configuración
 
-### Other setup steps
+- Para configurar ESLint y realizar el análisis estático de código (*linting*), ejecuta `npx expo lint` o consulta nuestra guía sobre ["Uso de ESLint y Prettier"](https://docs.expo.dev/guides/using-eslint/).
+- Si deseas configurar pruebas unitarias, consulta nuestra guía sobre ["Pruebas unitarias con Jest"](https://docs.expo.dev/develop/unit-testing/).
+- Obtén más información sobre la configuración de TypeScript en esta plantilla consultando nuestra guía sobre ["Uso de TypeScript"](https://docs.expo.dev/guides/typescript/).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Más información
 
-## Learn more
+Para aprender más sobre el desarrollo de tu proyecto con Expo, consulta los siguientes recursos:
 
-To learn more about developing your project with Expo, look at the following resources:
+- [Documentación de Expo](https://docs.expo.dev/): Aprende los conceptos fundamentales o profundiza en temas avanzados a través de nuestras [guías](https://docs.expo.dev/guides).
+- [Tutorial de Expo](https://docs.expo.dev/tutorial/introduction/): Sigue un tutorial paso a paso en el que crearás un proyecto que funciona en Android, iOS y la web.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Únete a la comunidad
 
-## Join the community
+Forma parte de nuestra comunidad de desarrolladores que crean aplicaciones universales.
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo en GitHub](https://github.com/expo/expo): Explora nuestra plataforma de código abierto y contribuye al proyecto.
+- [Comunidad en Discord](https://chat.expo.dev): Chatea con otros usuarios de Expo y plantea tus dudas.
